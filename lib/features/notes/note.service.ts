@@ -3,10 +3,23 @@ import { Types } from "mongoose";
 import { connectMongo } from "@/lib/db/connectMongo";
 import { requireGroupMembership } from "@/lib/features/groups/group.service";
 import { AppError } from "@/lib/utils/api";
+import { COORDINATE_DECIMAL_PLACES, normalizePosition } from "@/lib/utils/coordinates";
 import { Note } from "@/models/Note";
 import { Comment } from "@/models/Comment";
 
 type Scope = { scope: "explore" } | { scope: "group"; groupId: string };
+
+function coordinateMatch(coordinate: { latitude: number; longitude: number }) {
+  const normalized = normalizePosition(coordinate);
+  return {
+    $expr: {
+      $and: [
+        { $eq: [{ $round: ["$latitude", COORDINATE_DECIMAL_PLACES] }, normalized.latitude] },
+        { $eq: [{ $round: ["$longitude", COORDINATE_DECIMAL_PLACES] }, normalized.longitude] }
+      ]
+    }
+  };
+}
 
 async function scopeFilter(userId: string, scope: Scope) {
   if (scope.scope === "group") {
@@ -25,7 +38,7 @@ async function serializeNote(note: Record<string, any>) {
 /** Lists notes at an optional exact coordinate inside an authorized scope. */
 export async function listNotes(userId: string, scope: Scope, pagination: { skip: number; limit: number }, coordinate?: { latitude: number; longitude: number }) {
   await connectMongo();
-  const filter = { ...(await scopeFilter(userId, scope)), ...(coordinate ?? {}) };
+  const filter = { ...(await scopeFilter(userId, scope)), ...(coordinate ? coordinateMatch(coordinate) : {}) };
   const notes = await Note.find(filter).sort({ createdAt: -1 }).skip(pagination.skip).limit(pagination.limit).populate("authorId", "username").lean();
   return Promise.all(notes.map((note) => serializeNote(note)));
 }
@@ -37,7 +50,7 @@ export async function listGroupedNotes(userId: string, scope: Scope) {
   return Note.aggregate([
     { $match: Object.fromEntries(Object.entries(filter).map(([key, value]) => [key, typeof value === "string" ? new Types.ObjectId(value) : value])) },
     { $sort: { createdAt: -1 } },
-    { $group: { _id: { latitude: "$latitude", longitude: "$longitude" }, count: { $sum: 1 }, noteId: { $first: "$_id" }, title: { $first: "$title" } } },
+    { $group: { _id: { latitude: { $round: ["$latitude", COORDINATE_DECIMAL_PLACES] }, longitude: { $round: ["$longitude", COORDINATE_DECIMAL_PLACES] } }, count: { $sum: 1 }, noteId: { $first: "$_id" }, title: { $first: "$title" } } },
     { $project: { _id: 0, latitude: "$_id.latitude", longitude: "$_id.longitude", count: 1, noteId: { $toString: "$noteId" }, title: 1 } }
   ]);
 }
@@ -46,9 +59,10 @@ export async function listGroupedNotes(userId: string, scope: Scope) {
 export async function createNote(userId: string, input: Scope & { title: string; body: string; latitude: number; longitude: number; allowDuplicate?: boolean }) {
   await connectMongo();
   const filter = await scopeFilter(userId, input);
-  const existing = (await Note.findOne({ ...filter, latitude: input.latitude, longitude: input.longitude }).lean()) as any;
+  const coordinate = normalizePosition(input);
+  const existing = (await Note.findOne({ ...filter, ...coordinateMatch(coordinate) }).lean()) as any;
   if (existing && !input.allowDuplicate) throw new AppError("COORDINATE_OCCUPIED", String(existing._id), 409);
-  const note = await Note.create({ title: input.title, body: input.body, latitude: input.latitude, longitude: input.longitude, authorId: userId, groupId: input.scope === "group" ? input.groupId : null });
+  const note = await Note.create({ title: input.title, body: input.body, ...coordinate, authorId: userId, groupId: input.scope === "group" ? input.groupId : null });
   return serializeNote(await note.populate("authorId", "username").then((value: any) => value.toObject()));
 }
 

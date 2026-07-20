@@ -1,0 +1,359 @@
+FIND YOUR STICKY NOTE - CODEX PROJECT HANDOFF
+Last updated: 21 July 2026
+Project directory: notes-app
+
+PURPOSE OF THIS FILE
+====================
+Upload this file to a new Codex conversation if the original conversation is no
+longer available. It does not give Codex permanent memory, but it supplies the
+important project context needed to continue the work.
+
+Suggested first message in a new conversation:
+
+  "Read the attached PROJECT_HANDOFF.txt completely, then inspect the current
+  project files. Use the handoff as context, but treat the current source code
+  as the final authority. Continue working on the project from its current
+  state. Do not expose or overwrite environment secrets."
+
+Never put real MongoDB credentials, MapTiler keys, JWT secrets, passwords, or
+session cookies into this handoff file.
+
+
+PROJECT SUMMARY
+===============
+Find Your Sticky Note is a mobile-first, location-based notes web application.
+Authenticated users can create private notes on an Explore map or share notes
+inside private groups. Notes are attached to real geographic coordinates. The
+map begins at the user's browser-provided location; no initial city/location
+should be hardcoded.
+
+The frontend and backend API are in one Next.js App Router application.
+MongoDB is the only datastore.
+
+
+CURRENT PRODUCT BEHAVIOR
+========================
+Authentication
+--------------
+- Users can register, log in, view their session, and log out.
+- Authentication uses an HTTP-only JWT session cookie.
+- Passwords are hashed with bcrypt.
+- Registration password minimum length is 6 characters. Do not restore more
+  complex password requirements unless the user asks for them.
+- JWT_SECRET must contain at least 32 characters. It may be any securely random
+  string meeting that length; a small random number is not sufficient.
+
+Groups
+------
+- A user can create a group.
+- Each group receives a permanent six-digit join code.
+- An existing user can join a group by entering that code.
+- Only group members can access that group's data.
+- Group chat was intentionally removed from the entire application. Do not add
+  chat UI, chat API routes, chat models, chat services, or chat navigation
+  unless the user explicitly asks to restore chat.
+
+Maps and location
+-----------------
+- Explore shows notes belonging only to the current user.
+- A group map shows notes belonging to that group and only to its members.
+- Browser geolocation supplies the initial map position and continuously moves
+  the active marker as the user physically moves in the foreground.
+- GPS deltas and joystick/map input move one active position. Manual dragging
+  pauses camera-follow; My location clears the simulated offset and resumes it.
+- Users can select coordinates by interacting with the map or with a joystick
+  that moves five metres per press.
+- Coordinates display and persist at six decimal places. Existing notes with
+  greater precision are grouped and queried compatibly without a migration.
+- Group and Explore markers automatically poll for uncached updates every five
+  seconds while visible, so cross-user notes appear without a page reload.
+- Notes at exactly the same coordinates are grouped under one marker.
+- A user can leave a note at the selected location.
+- The bottom navigation Create button must perform the same action as the
+  Leave a note button: open the note composer for the current coordinates.
+- On group map screens, the former target/recenter navigation control was
+  replaced with a Groups/back navigation option for choosing groups.
+
+Arrival behavior
+----------------
+- When the user's live/selected position reaches a note within the configured
+  radius, the application plays a short pop sound and shows an arrival dialog.
+- The dialog offers an option to dismiss/not open and an option to open the
+  nearby note(s).
+- Browsers can block audio until the user has interacted with the page. Preserve
+  graceful handling of this restriction.
+
+Notes and comments
+------------------
+- A note has a title, body, coordinates, scope, author, and creation metadata.
+- Notes are immutable posts in the present product scope.
+- Comments are flat (not nested) and newest-first.
+- Voting, nested replies, note editing, and note deletion are not implemented.
+- The NoteForm submit crash was fixed by retaining the form element before the
+  asynchronous fetch and resetting that retained element. Do not reintroduce
+  use of event.currentTarget after an await; React may have cleared it.
+
+Profile
+-------
+- The user can rename their profile and log out.
+
+
+TECH STACK
+==========
+- Next.js 15 App Router and Route Handlers
+- React 19
+- TypeScript
+- MongoDB Atlas or local MongoDB
+- Mongoose
+- jose for JWT signing/verification
+- HTTP-only cookies
+- bcrypt password hashing
+- Zod validation
+- MapTiler vector styles
+- MapLibre GL and react-map-gl
+- Tailwind CSS
+- Owned shadcn-style components based on Radix primitives
+- Lucide React icons
+- ESLint, Prettier, and TypeScript checks
+
+
+IMPORTANT SOURCE LOCATIONS
+==========================
+- app/(auth)/                 Login and registration screens
+- app/(main)/landing/         Group creation/joining and main landing UI
+- app/(main)/explore/         Personal map and personal note details
+- app/(main)/group/           Group map and group note details
+- app/api/auth/               Authentication endpoints
+- app/api/groups/             Group creation, joining, membership, and lookup
+- app/api/notes/              Note listing, creation, grouping, and comments
+- app/api/users/me/           Current-user profile endpoint
+- components/map/             Map, joystick, and arrival dialog
+- components/notes/           Note form, coordinate list, and note details
+- components/layout/          Bottom navigation and shared layout components
+- lib/auth/                   JWT and session helpers
+- lib/config/env.ts           Environment validation
+- lib/db/connectMongo.ts      MongoDB connection helper
+- lib/features/               Application services
+- lib/validation/             Zod request schemas
+- models/                     Mongoose models
+- middleware.ts               Authentication route protection
+- .env.example                Safe environment variable template
+- README.md                   Human-facing setup and project documentation
+- .gitignore                  Files that must not be committed
+
+
+ENVIRONMENT VARIABLES
+=====================
+The safe template is in .env.example. Create .env.local for local development.
+Never commit .env.local.
+
+Expected variables:
+
+NODE_ENV=development
+MONGODB_URI=mongodb://127.0.0.1:27017/find_your_sticky_note
+JWT_SECRET=<secure random string containing at least 32 characters>
+JWT_EXPIRES_IN=7d
+BCRYPT_SALT_ROUNDS=12
+SESSION_COOKIE_NAME=fysn_session
+GROUP_CODE_LENGTH=6
+GROUP_CODE_MAX_GENERATION_ATTEMPTS=5
+DEFAULT_PAGE_SIZE=20
+MAX_PAGE_SIZE=50
+NEXT_PUBLIC_MAPTILER_API_KEY=<MapTiler API key>
+NEXT_PUBLIC_MAPTILER_STYLE=streets-v2
+MAP_INITIAL_ZOOM=15
+MAP_JOYSTICK_STEP_METERS=5
+NOTE_ARRIVAL_RADIUS_METERS=80
+
+Generate a suitable JWT secret with Node.js:
+
+  node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+
+The previous runtime error saying JWT_SECRET must contain at least 32 characters
+was caused by an undersized secret, not by MongoDB or Next.js.
+
+
+MONGODB ATLAS SETUP
+===================
+1. Create or sign in to a MongoDB Atlas account.
+2. Create a project and a database cluster.
+3. In Database Access, create a database user with a strong password.
+4. In Network Access, allow the developer's current IP address. Configure
+   production access according to the deployment's security requirements.
+5. Select Connect > Drivers and copy the Node.js connection string.
+6. Replace its username, password, and database name, then save it only as the
+   MONGODB_URI value in .env.local and in Vercel environment settings.
+7. The application/Mongoose creates required collections when data is first
+   written; collections do not normally need to be created manually in Atlas.
+
+If a password contains URI-special characters, URL-encode it before placing it
+in the MongoDB connection string.
+
+
+MAPTILER SETUP
+==============
+1. Create/sign in to a MapTiler account.
+2. Create or copy an API key.
+3. Store it as NEXT_PUBLIC_MAPTILER_API_KEY in .env.local.
+4. Allow browser location permission when testing the map.
+5. For production, configure allowed key origins/domains where appropriate.
+
+
+LOCAL RUN INSTRUCTIONS (WINDOWS POWERSHELL)
+===========================================
+1. Open PowerShell in the project root.
+2. Install dependencies:
+
+     npm.cmd install
+
+3. Create the local environment file if it does not already exist:
+
+     Copy-Item .env.example .env.local
+
+4. Fill in MONGODB_URI, JWT_SECRET, and NEXT_PUBLIC_MAPTILER_API_KEY.
+5. Start development:
+
+     npm.cmd run dev
+
+6. Open http://localhost:3000.
+
+If port 3000 is occupied, Next.js may use port 3001. This is local development
+behavior and does not mean Vercel needs that process. Identify the owner before
+stopping it:
+
+  Get-NetTCPConnection -LocalPort 3000 -State Listen
+  Get-CimInstance Win32_Process -Filter "ProcessId = <PID>" |
+    Select-Object ProcessId, ParentProcessId, Name, CommandLine
+
+The file node_modules/next/dist/server/lib/start-server.js is a required Next.js
+internal file. It must not be deleted. A leftover Node/Next development process
+can be stopped, but the installed Next.js source file must remain.
+
+
+QUALITY AND BUILD COMMANDS
+==========================
+Run these from the project root:
+
+  npm.cmd run typecheck
+  npm.cmd run lint
+  npm.cmd run build
+
+For a local production-mode run after a successful build:
+
+  npm.cmd run start
+
+As of the last handoff update, type-checking, linting, and the optimized Next.js
+production build all passed. The last verified build generated the expected
+auth, group, note, explore, profile, and landing routes with no chat route.
+
+Note: Next.js reports that `next lint` is deprecated for Next.js 16. The current
+Next.js 15 project still passes it. Migrating to the ESLint CLI can be handled as
+a separate future maintenance change.
+
+
+HISTORICAL BUGS ALREADY FIXED
+=============================
+1. JWT configuration error
+   Cause: JWT_SECRET was shorter than the schema's 32-character minimum.
+   Resolution: use a random string of at least 32 characters.
+
+2. Tailwind configuration crash: "require is not defined"
+   Cause: CommonJS require() was used inside the ESM TypeScript Tailwind config.
+   Resolution: the configuration was changed to an ESM-compatible import.
+
+3. Note form crash: "Cannot read properties of null (reading 'reset')"
+   Cause: event.currentTarget was read after an asynchronous request.
+   Resolution: retain the form reference before await, then reset that element.
+
+4. Explore/internal server failures
+   The app was repaired and subsequently passed type-check, lint, and production
+   build. Reproduce and inspect current logs if a similar issue appears again.
+
+5. Port 3000 occupied
+   Cause: an already-running local Next.js Node process, not required application
+   code. The old process was stopped. Do not delete Next.js package internals.
+
+
+PRODUCT DECISIONS FROM THE USER
+===============================
+- Initial map position must come from the user/browser, never a hardcoded place.
+- Password minimum is 6 characters for now, with no additional complexity rule.
+- Group chat is not needed and must remain removed.
+- Create and Leave a note should launch the same note-creation experience.
+- Reaching a note should produce a pop and an option to open the note(s).
+- Group map navigation should provide a way back to group selection.
+- Keep the codebase clean and retain only required features/dependencies.
+- Before stopping an unknown process or deleting something, inspect and explain
+  what it is. Preserve required framework files.
+- Documentation should explain the project, setup, stack, and deployment.
+- Generated output, dependencies, secrets, logs, and editor/local tooling files
+  should not be pushed to Git.
+
+
+GIT AND FILE HYGIENE
+====================
+The .gitignore currently excludes:
+- node_modules
+- .next, out, and dist
+- .env and .env.* except .env.example
+- PEM secrets
+- .vercel local metadata
+- logs and npm/yarn/pnpm diagnostics
+- coverage and test/report output
+- TypeScript build caches
+- VS Code, IntelliJ, macOS, and Windows metadata
+- .agents and .codex local tooling
+
+README.md, .env.example, package.json, package-lock.json, application source, and
+configuration should be committed.
+
+At the time Git was last checked, this local folder was not recognized as an
+initialized Git repository. Git was deliberately not initialized automatically.
+If still needed, run:
+
+  git init
+  git add .
+  git status
+
+Review git status before the first commit and confirm that .env.local,
+node_modules, and .next are absent.
+
+
+VERCEL DEPLOYMENT SUMMARY
+=========================
+1. Push the source to a Git repository, excluding ignored files.
+2. Import the repository into Vercel.
+3. Add production MONGODB_URI, JWT_SECRET, MapTiler key, and the other required
+   environment values in Vercel project settings. Do not upload .env.local.
+4. Ensure MongoDB Atlas network access permits the deployment securely.
+5. Deploy using the detected Next.js settings.
+6. Test registration, login, browser geolocation, group creation/joining, note
+   creation, coordinate grouping, arrival dialog/audio, comments, and logout.
+
+Vercel assigns the runtime port. Local port 3000 conflicts are unrelated to
+Vercel deployment.
+
+
+GUIDANCE FOR THE NEXT CODEX SESSION
+===================================
+1. Read this entire file and README.md.
+2. Inspect the current source and package.json before changing anything. Source
+   code is authoritative if it differs from this dated handoff.
+3. Read .env.example, but never print or expose .env.local values.
+4. Preserve unrelated user changes and inspect Git status when Git is available.
+5. Use existing components, services, validation patterns, and API response
+   conventions instead of duplicating them.
+6. Do not restore chat or hardcode a map location.
+7. Keep password validation consistently at a six-character minimum on both the
+   client and server unless the user requests a new rule.
+8. Keep JWT_SECRET validation at 32 characters or stronger.
+9. After code changes, run typecheck and lint; run a production build for routing,
+   configuration, dependency, or deployment-sensitive changes.
+10. For end-to-end browser tests, use a configured database and MapTiler key,
+    permit browser location access, and report any external setup blocker clearly.
+11. Update this handoff after material architectural or product changes so a
+    future conversation does not rely on stale information.
+
+
+END OF HANDOFF
+==============

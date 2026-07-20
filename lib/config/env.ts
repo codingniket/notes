@@ -15,7 +15,7 @@ const envSchema = z.object({
   NEXT_PUBLIC_MAPTILER_API_KEY: z.string().min(1),
   NEXT_PUBLIC_MAPTILER_STYLE: z.string().min(1).default("streets-v2"),
   MAP_INITIAL_ZOOM: z.coerce.number().positive().default(15),
-  MAP_JOYSTICK_STEP: z.coerce.number().positive().default(0.002),
+  MAP_JOYSTICK_STEP_METERS: z.coerce.number().positive().default(5),
   NOTE_ARRIVAL_RADIUS_METERS: z.coerce.number().positive().default(80)
 });
 
@@ -31,6 +31,6 @@ export const publicMapConfig = {
   apiKey: env.NEXT_PUBLIC_MAPTILER_API_KEY,
   style: env.NEXT_PUBLIC_MAPTILER_STYLE,
   initialZoom: env.MAP_INITIAL_ZOOM,
-  joystickStep: env.MAP_JOYSTICK_STEP,
+  joystickStepMeters: env.MAP_JOYSTICK_STEP_METERS,
   arrivalRadiusMeters: env.NOTE_ARRIVAL_RADIUS_METERS
 };
