@@ -1,10 +1,16 @@
 # Dependencies
 /node_modules/
+/mobile/node_modules/
 
 # Next.js and production output
 /.next/
 /out/
 /dist/
+/mobile/.expo/
+/mobile/dist/
+/mobile/web-build/
+/mobile/android/
+/mobile/ios/
 
 # Local environment files and secrets
 .env

@@ -8,7 +8,7 @@ import { apiError } from "@/lib/utils/api";
 
 export async function GET(request: Request) {
   try {
-    const user = await getCurrentUser(); const url = new URL(request.url);
+    const user = await getCurrentUser(request); const url = new URL(request.url);
     const scope = scopeSchema.parse({ scope: url.searchParams.get("scope"), groupId: url.searchParams.get("groupId") ?? undefined });
     const hasCoordinate = url.searchParams.has("latitude") && url.searchParams.has("longitude");
     const coordinate = hasCoordinate ? coordinateSchema.parse({ latitude: url.searchParams.get("latitude"), longitude: url.searchParams.get("longitude") }) : undefined;
@@ -16,6 +16,6 @@ export async function GET(request: Request) {
   } catch (error) { return apiError(error); }
 }
 export async function POST(request: Request) {
-  try { const user = await getCurrentUser(); const input = createNoteSchema.parse(await request.json()); return NextResponse.json({ note: await createNote(user.id, input) }, { status: 201 }); }
+  try { const user = await getCurrentUser(request); const input = createNoteSchema.parse(await request.json()); return NextResponse.json({ note: await createNote(user.id, input) }, { status: 201 }); }
   catch (error) { return apiError(error); }
 }

@@ -2,7 +2,7 @@
 
 Find Your Sticky Note is a mobile-first location-based notes application. People can keep private notes on their own map or create a group and share a permanent six-digit code so other members can discover and comment on notes tied to real places.
 
-The frontend and API run together in one Next.js application. MongoDB is the only datastore.
+The desktop frontend and API run together in Next.js. A matching Expo React Native client in `mobile/` uses the same API and MongoDB data for Android and iOS.
 
 ## What the project does
 
@@ -29,11 +29,12 @@ Group chat, voting, nested replies, editing, and deleting notes are not part of 
 | Area | Technology |
 | --- | --- |
 | Application | Next.js App Router, React, TypeScript |
+| Native app | Expo SDK 57, React Native 0.86, Expo Router |
 | API | Next.js Route Handlers |
 | Database | MongoDB with Mongoose |
-| Authentication | `jose` JWTs, HTTP-only cookies, bcrypt |
+| Authentication | `jose` JWTs, HTTP-only web cookies, mobile Bearer tokens in SecureStore, bcrypt |
 | Validation | Zod |
-| Maps | MapTiler vector styles, MapLibre GL, react-map-gl |
+| Maps | MapTiler, MapLibre GL for web, MapLibre Native for mobile |
 | UI | Tailwind CSS, owned shadcn-style Radix primitives |
 | Icons | Lucide React |
 | Quality | ESLint, Prettier, TypeScript |
@@ -142,6 +143,17 @@ Open [http://localhost:3000](http://localhost:3000), sign in, and allow browser 
 | `npm.cmd run build` | Create an optimized production build |
 | `npm.cmd run start` | Run the completed production build locally |
 | `npm.cmd run format` | Format supported project files with Prettier |
+| `npm.cmd run mobile:start` | Start the Expo development server |
+| `npm.cmd run mobile:android` | Open the Expo Android workflow |
+| `npm.cmd run mobile:ios` | Open the Expo iOS workflow (macOS or remote build required) |
+| `npm.cmd run mobile:typecheck` | Type-check the React Native client |
+| `npm.cmd run mobile:lint` | Lint the React Native client |
+
+## Mobile application
+
+The React Native client is in [`mobile/`](mobile/README.md). It reproduces authentication, group creation/joining, personal and group maps, foreground movement tracking, five-metre joystick movement, five-second marker synchronization, note creation and coordinate stacks, comments, profile renaming, and logout.
+
+Because MapLibre Native is custom native code, the mobile application requires an Expo development build and does not run in Expo Go. Copy `mobile/.env.example` to `mobile/.env`, point `EXPO_PUBLIC_API_URL` to the public HTTPS Vercel origin, and provide the MapTiler key. The mobile app has no LAN fallback and never connects directly to MongoDB.
 
 ## Live map behavior
 

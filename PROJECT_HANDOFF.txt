@@ -1,5 +1,5 @@
 FIND YOUR STICKY NOTE - CODEX PROJECT HANDOFF
-Last updated: 21 July 2026
+Last updated: 29 July 2026
 Project directory: notes-app
 
 PURPOSE OF THIS FILE
@@ -30,6 +30,15 @@ should be hardcoded.
 The frontend and backend API are in one Next.js App Router application.
 MongoDB is the only datastore.
 
+An Expo SDK 57 React Native client now lives in mobile/. The existing Next.js
+frontend remains the desktop/web application, while the Expo client provides
+the matching Android/iOS experience against the same Next.js API and MongoDB.
+MapLibre Native requires an Expo development build and does not run in Expo Go.
+The client reads the deployed Next.js origin exclusively from
+EXPO_PUBLIC_API_URL. There is no localhost/LAN fallback and no direct MongoDB
+connection from the app. Changing the EAS/local variable and rebuilding or
+publishing an EAS Update switches every mobile API call to the new deployment.
+
 
 CURRENT PRODUCT BEHAVIOR
 ========================
@@ -42,6 +51,9 @@ Authentication
   complex password requirements unless the user asks for them.
 - JWT_SECRET must contain at least 32 characters. It may be any securely random
   string meeting that length; a small random number is not sufficient.
+- Web requests continue to use the HTTP-only cookie. Mobile login/register
+  requests send X-Client-Platform: mobile, receive the JWT, save it using Expo
+  SecureStore, and authenticate API requests with Authorization: Bearer.
 
 Groups
 ------
@@ -140,6 +152,10 @@ IMPORTANT SOURCE LOCATIONS
 - .env.example                Safe environment variable template
 - README.md                   Human-facing setup and project documentation
 - .gitignore                  Files that must not be committed
+- mobile/                     Expo React Native Android/iOS client
+- mobile/src/app/             Expo Router native screens
+- mobile/src/components/      Native field-note UI and MapLibre map
+- mobile/.env.example         Safe mobile API/MapTiler configuration template
 
 
 ENVIRONMENT VARIABLES

@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth/getCurrentUser";
 import { getNote } from "@/lib/features/notes/note.service";
 import { apiError } from "@/lib/utils/api";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ noteId: string }> }) {
-  try { const user = await getCurrentUser(); const { noteId } = await params; return NextResponse.json({ note: await getNote(user.id, noteId) }); }
+export async function GET(request: Request, { params }: { params: Promise<{ noteId: string }> }) {
+  try { const user = await getCurrentUser(request); const { noteId } = await params; return NextResponse.json({ note: await getNote(user.id, noteId) }); }
   catch (error) { return apiError(error); }
 }

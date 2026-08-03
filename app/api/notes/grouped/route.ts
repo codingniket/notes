@@ -10,6 +10,6 @@ export const dynamic = "force-dynamic";
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" };
 
 export async function GET(request: Request) {
-  try { const user = await getCurrentUser(); const url = new URL(request.url); const scope = scopeSchema.parse({ scope: url.searchParams.get("scope"), groupId: url.searchParams.get("groupId") ?? undefined }); return NextResponse.json({ groups: await listGroupedNotes(user.id, scope) }, { headers: NO_STORE_HEADERS }); }
+  try { const user = await getCurrentUser(request); const url = new URL(request.url); const scope = scopeSchema.parse({ scope: url.searchParams.get("scope"), groupId: url.searchParams.get("groupId") ?? undefined }); return NextResponse.json({ groups: await listGroupedNotes(user.id, scope) }, { headers: NO_STORE_HEADERS }); }
   catch (error) { return apiError(error); }
 }

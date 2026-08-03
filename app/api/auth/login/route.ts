@@ -9,7 +9,9 @@ import { apiError } from "@/lib/utils/api";
 export async function POST(request: Request) {
   try {
     const user = await loginUser(loginSchema.parse(await request.json()));
-    await setSessionCookie(await signSessionToken(user.id));
-    return NextResponse.json({ user });
+    const token = await signSessionToken(user.id);
+    await setSessionCookie(token);
+    const mobile = request.headers.get("x-client-platform") === "mobile";
+    return NextResponse.json({ user, ...(mobile ? { token } : {}) });
   } catch (error) { return apiError(error); }
 }

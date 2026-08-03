@@ -7,7 +7,7 @@ import { apiError } from "@/lib/utils/api";
 
 export async function POST(request: Request) {
   try {
-    const user = await getCurrentUser();
+    const user = await getCurrentUser(request);
     const { name } = createGroupSchema.parse(await request.json());
     return NextResponse.json({ group: await createGroup(user.id, name) }, { status: 201 });
   } catch (error) { return apiError(error); }

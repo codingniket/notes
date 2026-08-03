@@ -8,7 +8,7 @@ import { AppError, apiError } from "@/lib/utils/api";
 
 export async function POST(request: Request) {
   try {
-    const user = await getCurrentUser();
+    const user = await getCurrentUser(request);
     const { code } = joinGroupSchema.parse(await request.json());
     if (code.length !== env.GROUP_CODE_LENGTH) throw new AppError("INVALID_CODE", `Enter the ${env.GROUP_CODE_LENGTH}-digit code`, 400);
     return NextResponse.json({ group: await joinGroup(user.id, code) });
