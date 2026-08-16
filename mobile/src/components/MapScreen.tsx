@@ -8,12 +8,13 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TurboModuleRegistry,
   View
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as Location from "expo-location";
 import * as Haptics from "expo-haptics";
-import { Camera, Map, Marker, type CameraRef } from "@maplibre/maplibre-react-native";
+import type { CameraRef } from "@maplibre/maplibre-react-native";
 import {
   ArrowDown,
   ArrowLeft,
@@ -37,7 +38,8 @@ import {
   FieldButton,
   FieldInput,
   LoadingScreen,
-  PaperCard
+  PaperCard,
+  Screen
 } from "@/components/FieldUi";
 import { colors, fonts, shadow } from "@/theme";
 import type { Coordinate, Note, NoteGroup } from "@/types";
@@ -49,6 +51,19 @@ const MAP_STYLE = process.env.EXPO_PUBLIC_MAPTILER_STYLE || "streets-v2";
 const MAP_KEY = process.env.EXPO_PUBLIC_MAPTILER_API_KEY || "";
 
 type ScopeProps = { scope: "explore" } | { scope: "group"; groupId: string; title: string };
+
+type MapLibrePackage = typeof import("@maplibre/maplibre-react-native");
+
+let mapLibre: MapLibrePackage | null = null;
+if (TurboModuleRegistry.get("MLRNCameraModule")) {
+  // Loading MapLibre in Expo Go or an old development build throws before routes can register.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  mapLibre = require("@maplibre/maplibre-react-native") as MapLibrePackage;
+}
+
+const NativeCamera = mapLibre?.Camera;
+const NativeMap = mapLibre?.Map;
+const NativeMarker = mapLibre?.Marker;
 
 function positionKey(position: Coordinate) {
   const normalized = normalizePosition(position);
@@ -62,6 +77,28 @@ function locationMessage(status?: Location.PermissionStatus) {
 }
 
 export function MapScreen(props: ScopeProps) {
+  if (!NativeCamera || !NativeMap || !NativeMarker) {
+    return (
+      <Screen scroll={false} style={styles.nativeModuleMissing}>
+        <PaperCard style={styles.nativeModuleCard}>
+          <Eyebrow>Development build required</Eyebrow>
+          <DisplayTitle size={32}>The native map is not installed.</DisplayTitle>
+          <BodyText>
+            Expo Go and older development builds do not contain MapLibre. Install a new SDK 56
+            development build, then reopen the app.
+          </BodyText>
+        </PaperCard>
+      </Screen>
+    );
+  }
+
+  return <NativeMapScreen {...props} />;
+}
+
+function NativeMapScreen(props: ScopeProps) {
+  const MapView = NativeMap!;
+  const MapCamera = NativeCamera!;
+  const MapMarker = NativeMarker!;
   const router = useRouter();
   const params = useLocalSearchParams<{ compose?: string }>();
   const cameraRef = useRef<CameraRef | null>(null);
@@ -253,7 +290,7 @@ export function MapScreen(props: ScopeProps) {
   return (
     <View style={styles.root}>
       <View style={styles.mapArea}>
-        <Map
+        <MapView
           style={StyleSheet.absoluteFill}
           mapStyle={mapStyle}
           onPress={(event) => {
@@ -264,12 +301,12 @@ export function MapScreen(props: ScopeProps) {
             if (event.nativeEvent.userInteraction) setFollowing(false);
           }}
         >
-          <Camera
+          <MapCamera
             ref={cameraRef}
             initialViewState={{ center: [active.longitude, active.latitude], zoom: 15 }}
           />
           {groups.map((group) => (
-            <Marker
+            <MapMarker
               key={positionKey(group)}
               id={positionKey(group)}
               lngLat={[group.longitude, group.latitude]}
@@ -284,14 +321,14 @@ export function MapScreen(props: ScopeProps) {
                   </View>
                 )}
               </View>
-            </Marker>
+            </MapMarker>
           ))}
-          <Marker id="active-position" lngLat={[active.longitude, active.latitude]} anchor="bottom">
+          <MapMarker id="active-position" lngLat={[active.longitude, active.latitude]} anchor="bottom">
             <View style={styles.activeMarker}>
               <MapPin color={colors.white} fill={colors.coral} size={38} />
             </View>
-          </Marker>
-        </Map>
+          </MapMarker>
+        </MapView>
         <View style={styles.topCard}>
           <View style={styles.topCopy}>
             <Eyebrow>{props.scope === "group" ? "Shared trail" : "Private trail"}</Eyebrow>
@@ -625,6 +662,8 @@ function NotesModal({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.background },
+  nativeModuleMissing: { alignItems: "center", justifyContent: "center" },
+  nativeModuleCard: { width: "100%", maxWidth: 440, gap: 14 },
   mapArea: { flex: 1, overflow: "hidden" },
   permissionPage: {
     flex: 1,

@@ -2,7 +2,6 @@ import type { PropsWithChildren, ReactNode } from "react";
 import {
   ActivityIndicator,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,6 +11,7 @@ import {
   type TextInputProps,
   type ViewStyle
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { colors, fonts, shadow } from "@/theme";
 
 export function Screen({
