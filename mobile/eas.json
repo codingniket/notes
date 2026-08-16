@@ -1,6 +1,12 @@
 {
+  "cli": {
+    "version": ">= 22.0.0",
+    "appVersionSource": "remote"
+  },
   "build": {
     "preview": {
+      "distribution": "internal",
+      "environment": "preview",
       "android": {
         "buildType": "apk"
       }
